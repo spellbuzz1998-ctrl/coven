@@ -1,6 +1,9 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  experimental: {
+    turbopackPluginRuntimeStrategy: 'workerThreads',
+  },
   images: {
     // Scoped to the hosts this shop actually serves images from. The previous
     // wildcard let any site's images be proxied through your image optimizer,
