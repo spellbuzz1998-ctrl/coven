@@ -55,6 +55,18 @@ export default function MessagesClient() {
     }
     setFetching(false)
     scheduleScroll('instant' as ScrollBehavior, 80)
+
+    // Mark seller messages as read
+    await supabase
+      .from('messages')
+      .update({ read_at: new Date().toISOString() })
+      .eq('sender', 'seller')
+      .is('read_at', null)
+
+    // Clear unread badge
+    if (typeof window !== 'undefined' && (window as unknown as Record<string, () => void>).__clearUnreadBadge) {
+      (window as unknown as Record<string, () => void>).__clearUnreadBadge()
+    }
   }, [supabase, scheduleScroll])
 
   useEffect(() => {
@@ -179,7 +191,7 @@ export default function MessagesClient() {
 
   if (!user) {
     return (
-      <div className="flex items-center justify-center min-h-screen" style={{ backgroundColor: '#f5f0e8' }}>
+      <div className="flex items-center justify-center min-h-screen pb-24" style={{ backgroundColor: '#f5f0e8' }}>
         <div className="text-center">
           <p className="mb-4" style={{ color: '#6b6670' }}>Sign in to view your messages.</p>
           <Link href="/account" className="px-8 py-3 rounded-full font-bold text-white text-sm" style={{ backgroundColor: '#1a1040' }}>Sign in</Link>
@@ -193,7 +205,7 @@ export default function MessagesClient() {
     : user.email?.split('@')[0] || 'You'
 
   return (
-    <div className="flex flex-col" style={{ height: 'calc(100vh - 0px)', backgroundColor: '#f5f0e8' }}>
+    <div className="flex flex-col" style={{ height: 'calc(100vh - 0px)', paddingBottom: 80, backgroundColor: '#f5f0e8' }}>
 
       {/* Header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b shrink-0 bg-white" style={{ borderColor: '#e5e7eb' }}>

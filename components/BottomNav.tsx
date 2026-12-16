@@ -3,6 +3,9 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Home, Heart, User, ShoppingCart, MessageCircle } from 'lucide-react'
 import { useCartCount } from '@/lib/cart'
+import { useUnreadMessages } from '@/lib/useUnreadMessages'
+import { usePushNotifications } from '@/lib/usePushNotifications'
+import { useAuth } from './AuthProvider'
 import { Suspense } from 'react'
 
 const NAV_ITEMS = [
@@ -18,10 +21,12 @@ function NavInner() {
   const searchParams = useSearchParams()
   const tab = searchParams.get('tab')
   const displayCount = useCartCount()
+  const { user } = useAuth()
+  const unreadCount = useUnreadMessages(user?.id)
 
-  // Hide on product detail pages and messages chat page
+  usePushNotifications(user?.id)
+
   if (pathname.startsWith('/product/')) return null
-  if (pathname === '/account/messages') return null
 
   function isActive(key: string) {
     if (key === 'home')     return pathname === '/' && !tab
@@ -40,13 +45,17 @@ function NavInner() {
     >
       {NAV_ITEMS.map(({ key, href, icon: Icon, label }) => {
         const active = isActive(key)
-        const badge = key === 'cart' ? displayCount : 0
+        const badge = key === 'cart' ? displayCount : key === 'messages' ? unreadCount : 0
         return (
           <Link
             key={key}
             href={href}
             aria-current={active ? 'page' : undefined}
-            aria-label={key === 'cart' && badge > 0 ? `Cart, ${badge} item${badge === 1 ? '' : 's'}` : undefined}
+            aria-label={
+              key === 'cart' && badge > 0 ? `Cart, ${badge} item${badge === 1 ? '' : 's'}` :
+              key === 'messages' && badge > 0 ? `Messages, ${badge} unread` :
+              undefined
+            }
             className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-full transition-all relative active:scale-90"
           >
             {active && (
@@ -58,9 +67,9 @@ function NavInner() {
                 <span
                   aria-hidden="true"
                   className="absolute -top-1.5 -right-2 text-white font-bold rounded-full flex items-center justify-center"
-                  style={{ backgroundColor: '#b5620a', fontSize: 9, width: 16, height: 16 }}
+                  style={{ backgroundColor: key === 'messages' ? '#dc2626' : '#b5620a', fontSize: 9, width: 16, height: 16 }}
                 >
-                  {badge}
+                  {badge > 9 ? '9+' : badge}
                 </span>
               )}
             </span>

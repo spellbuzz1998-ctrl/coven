@@ -1803,8 +1803,24 @@ function MediaUploader({
     if (vidRef.current) vidRef.current.value = ''
   }
 
+  const [dragIdx, setDragIdx] = useState<number | null>(null)
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null)
+
   function removeImage(idx: number) {
     onImagesChange(images.filter((_, i) => i !== idx))
+  }
+
+  function moveImage(from: number, to: number) {
+    if (from === to) return
+    const updated = [...images]
+    const [moved] = updated.splice(from, 1)
+    updated.splice(to, 0, moved)
+    onImagesChange(updated)
+  }
+
+  function setAsMain(idx: number) {
+    if (idx === 0) return
+    moveImage(idx, 0)
   }
 
   // Extract YouTube video ID from stored value
@@ -1815,7 +1831,7 @@ function MediaUploader({
       {/* Images section */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-gray-500">{images.length}/15 images uploaded</span>
+          <span className="text-xs text-gray-500">{images.length}/15 images uploaded · drag to reorder</span>
           {images.length < 15 && (
             <button type="button" onClick={() => imgRef.current?.click()}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold text-white"
@@ -1830,13 +1846,31 @@ function MediaUploader({
         {images.length > 0 ? (
           <div className="grid grid-cols-4 gap-2">
             {images.map((url, i) => (
-              <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 group">
+              <div key={url + i}
+                draggable
+                onDragStart={() => { setDragIdx(i) }}
+                onDragOver={e => { e.preventDefault(); setDragOverIdx(i) }}
+                onDragLeave={() => setDragOverIdx(null)}
+                onDrop={e => { e.preventDefault(); if (dragIdx !== null) moveImage(dragIdx, i); setDragIdx(null); setDragOverIdx(null) }}
+                onDragEnd={() => { setDragIdx(null); setDragOverIdx(null) }}
+                className={`relative aspect-square rounded-lg overflow-hidden border-2 group cursor-grab active:cursor-grabbing transition-all ${
+                  dragOverIdx === i ? 'border-yellow-400 scale-105' : dragIdx === i ? 'border-blue-400 opacity-50' : 'border-gray-200'
+                }`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt={`Image ${i + 1}`} className="w-full h-full object-cover" />
+                <img src={url} alt={`Image ${i + 1}`} className="w-full h-full object-cover pointer-events-none" />
                 <button type="button" onClick={() => removeImage(i)}
-                  className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Remove image">
                   <X size={10} />
                 </button>
+                {i !== 0 && (
+                  <button type="button" onClick={() => setAsMain(i)}
+                    className="absolute top-1 left-1 text-white text-xs px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                    style={{ backgroundColor: '#c9a84c', fontSize: 9 }}
+                    title="Set as main image">
+                    ★ Main
+                  </button>
+                )}
                 {i === 0 && (
                   <span className="absolute bottom-1 left-1 text-white text-xs px-1.5 py-0.5 rounded" style={{ backgroundColor: '#1a1040', fontSize: 9 }}>Main</span>
                 )}

@@ -46,5 +46,19 @@ export async function POST(
     .single()
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  // Send push notification to the customer
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  fetch(`${siteUrl}/api/push/send`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      userId,
+      title: 'ThirteenCoven',
+      body: body.trim().length > 80 ? body.trim().slice(0, 77) + '...' : body.trim(),
+      url: '/account/messages',
+    }),
+  }).catch(() => {})
+
   return NextResponse.json({ message: data })
 }
